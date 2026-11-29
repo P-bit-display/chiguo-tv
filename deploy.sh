@@ -178,8 +178,13 @@ echo "    [*] 正在清空本地广告视频预缓存、OTA残留包与系统冗
 # and com.xiaomi.mitv.settings (设置) are strictly preserved!
 DEBLOAT_LIST=(
     "com.miui.systemAdSolution"
+    "com.miui.analytics"
     "com.xiaomi.mitv.advertise"
+    "com.xiaomi.mitv.smartpanel"
+    "com.mitv.cloudcontrol"
     "com.xiaomi.tv.gallery"
+    "com.mitv.gallery"
+    "com.xm.webcontent"
     "com.duokan.videodaily"
     "com.duokan.videodownload"
     "com.xiaomi.mitv.handbook"
@@ -188,6 +193,7 @@ DEBLOAT_LIST=(
     "com.xiaomi.mitv.shop"
     "com.xiaomi.mitv.payment"
     "com.xiaomi.gamecenter.pad"
+    "com.xiaomi.gamecenter.sdk.service.mibox"
     "com.xiaomi.mitv.upgrade"
     "com.android.updater"
     "com.xiaomi.mitv.ota"
@@ -272,14 +278,14 @@ install_apk() {
 }
 
 # Tier 1: 核心必装四件套 (优先保障)
-install_apk "Apple TV 极简桌面 (Projectivy Launcher)" "ProjectivyLauncher.apk" "core" 23
+install_apk "Apple TV 极简桌面 (Aerial TV)" "AerialViews.apk" "core" 21
 install_apk "开机直达电视直播 (My-TV)" "MyTV.apk" "core" 23
 install_apk "哔哩哔哩 TV版 (BBLL)" "BBLL.apk" "core" 21
 install_apk "家庭影院 NAS 客户端 (Jellyfin)" "Jellyfin.apk" "core" 21
 
 # Tier 2: 全球流媒体与画质扩展套件 (--lite 模式下跳过)
 if [ "$MODE" != "--lite" ]; then
-    install_apk "Apple TV 同款 4K 航拍屏保 (AerialViews)" "AerialViews.apk" "ext" 23
+    install_apk "备选极简桌面 (Projectivy Launcher)" "ProjectivyLauncher.apk" "ext" 23
     install_apk "YouTube 电视版 (SmartTube 无广告 4K)" "SmartTube.apk" "ext" 17
     install_apk "开源应用市场 (Aurora Store 免GMS商店)" "AuroraStore.apk" "ext" 23
     install_apk "开源多源聚合播放器 (TVBox)" "TVBox.apk" "ext" 19
@@ -291,7 +297,7 @@ fi
 
 # 5. UI Animations, I/O Debloat, Screensaver & Exact Binary Component Permissions
 echo ""
-echo "[*] 步骤 4/5: 调优系统渲染动效、I/O减负、4K航拍屏保与桌面底层权限..."
+echo "[*] 步骤 4/5: 调优系统渲染动效、I/O减负、桌面守护与 AOT 机器码预编译..."
 "${ADB[@]}" shell settings put global window_animation_scale 0.5 >/dev/null 2>&1 || true
 "${ADB[@]}" shell settings put global transition_animation_scale 0.5 >/dev/null 2>&1 || true
 "${ADB[@]}" shell settings put global animator_duration_scale 0.5 >/dev/null 2>&1 || true
@@ -301,68 +307,61 @@ echo "[*] 步骤 4/5: 调优系统渲染动效、I/O减负、4K航拍屏保与�
 "${ADB[@]}" shell settings put global ble_scan_always_enabled 0 >/dev/null 2>&1 || true
 echo "    [✓] 系统全局动效倍率已调优为 0.5x，已关闭后台无线定位扫描干扰"
 
-# Exact binary package & class names verified from AndroidManifest.xml
-PROJ_PKG="com.spocky.projengmenu"
-PROJ_MAIN="$PROJ_PKG/com.spocky.projengmenu.ui.home.MainActivity"
-PROJ_ACC_SVC="$PROJ_PKG/com.spocky.projengmenu.services.ProjectivyAccessibilityService"
+# Auto-detect active Apple tvOS launcher: prefer Aerial TV (app.orchard.tv), fallback to Projectivy
+if "${ADB[@]}" shell pm path app.orchard.tv >/dev/null 2>&1; then
+    LAUNCHER_PKG="app.orchard.tv"
+    LAUNCHER_MAIN="app.orchard.tv/.MainActivity"
+    LAUNCHER_NAME="Aerial TV"
+    "${ADB[@]}" shell settings put secure enabled_notification_listeners "app.orchard.tv/app.orchard.tv.guard.RevivalListener" >/dev/null 2>&1 || true
+else
+    LAUNCHER_PKG="com.spocky.projengmenu"
+    LAUNCHER_MAIN="$LAUNCHER_PKG/com.spocky.projengmenu.ui.home.MainActivity"
+    LAUNCHER_NAME="Projectivy Launcher"
+fi
 
 MYTV_PKG="com.github.mytv.android"
 MYTV_MAIN="$MYTV_PKG/top.yogiczy.mytv.tv.MainActivity"
-
-AERIAL_PKG="com.neilturner.aerialviews"
-AERIAL_DREAM="$AERIAL_PKG/.ui.screensaver.DreamActivity"
-
 CLASH_PKG="com.follow.clash"
 
-# Grant Projectivy, My-TV, AerialViews & FlClash background survival + anti-hibernation privileges
-for core_pkg in "$PROJ_PKG" "$MYTV_PKG" "$AERIAL_PKG" "$CLASH_PKG"; do
-    "${ADB[@]}" shell appops set "$core_pkg" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 || true
-    "${ADB[@]}" shell appops set "$core_pkg" RUN_IN_BACKGROUND allow >/dev/null 2>&1 || true
-    "${ADB[@]}" shell appops set "$core_pkg" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1 || true
-    "${ADB[@]}" shell appops set "$core_pkg" AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore >/dev/null 2>&1 || true
-    "${ADB[@]}" shell dumpsys deviceidle whitelist +"$core_pkg" >/dev/null 2>&1 || true
+# Grant core apps background survival + anti-hibernation privileges & AOT speed compilation
+for core_pkg in "$LAUNCHER_PKG" "$MYTV_PKG" "$CLASH_PKG" "org.jellyfin.androidtv"; do
+    if "${ADB[@]}" shell pm path "$core_pkg" >/dev/null 2>&1; then
+        "${ADB[@]}" shell appops set "$core_pkg" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 || true
+        "${ADB[@]}" shell appops set "$core_pkg" RUN_IN_BACKGROUND allow >/dev/null 2>&1 || true
+        "${ADB[@]}" shell appops set "$core_pkg" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1 || true
+        "${ADB[@]}" shell appops set "$core_pkg" AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore >/dev/null 2>&1 || true
+        "${ADB[@]}" shell dumpsys deviceidle whitelist +"$core_pkg" >/dev/null 2>&1 || true
+        "${ADB[@]}" shell cmd package compile -m speed -f "$core_pkg" >/dev/null 2>&1 || true
+    fi
 done
-"${ADB[@]}" shell pm grant "$PROJ_PKG" android.permission.WRITE_SECURE_SETTINGS >/dev/null 2>&1 || true
-
-# Merge Projectivy with existing services, including XiaoAI; verify binding.
-if ! bash "$DIR/tv_helper.sh" "$TV_IP" repair-launcher; then
-    echo "    [!] 当前无障碍服务未确认绑定，请在电视端检查；不保证重启后保留。"
-fi
-
-# Activate Apple TV 4K Aerial Screensaver if installed
-if "${ADB[@]}" shell pm path "$AERIAL_PKG" >/dev/null 2>&1; then
-    "${ADB[@]}" shell settings put secure screensaver_components "$AERIAL_DREAM" >/dev/null 2>&1 || true
-    "${ADB[@]}" shell settings put secure screensaver_enabled 1 >/dev/null 2>&1 || true
-    "${ADB[@]}" shell settings put secure screensaver_activate_on_sleep 1 >/dev/null 2>&1 || true
-    echo "    [i] 已提交 AerialViews 屏保设置；小米固件的实际空闲触发与播放需另行测试。"
-fi
+"${ADB[@]}" shell pm grant "$LAUNCHER_PKG" android.permission.WRITE_SECURE_SETTINGS >/dev/null 2>&1 || true
 
 # 6. Hard Safety Gate & Default Launcher Switchover
 echo ""
-echo "[*] 步骤 5/5: 执行安全硬闸门校验并切换默认系统桌面..."
+echo "[*] 步骤 5/5: 执行安全硬闸门校验并切换默认系统桌面 ($LAUNCHER_NAME)..."
 
-# HARD GATE 1: Verify Projectivy package is actually installed on /data
-PROJ_INSTALLED_PATH="$("${ADB[@]}" shell pm path "$PROJ_PKG" 2>/dev/null | tr -d '\r' || true)"
-if [ -z "$PROJ_INSTALLED_PATH" ]; then
-    echo "[!] 致命安全拦截 (Hard Gate Triggered)：检测到 Projectivy Launcher 未成功安装！"
+# HARD GATE 1: Verify target launcher package is actually installed on /data
+LAUNCHER_INSTALLED_PATH="$("${ADB[@]}" shell pm path "$LAUNCHER_PKG" 2>/dev/null | tr -d '\r' || true)"
+if [ -z "$LAUNCHER_INSTALLED_PATH" ]; then
+    echo "[!] 致命安全拦截 (Hard Gate Triggered)：检测到 $LAUNCHER_NAME 未成功安装！"
     echo "[!] 为保护电视不黑屏，脚本已中止停用小米原生桌面。请检查电视存储空间后重试。"
     exit 1
 fi
-echo "    [✓] 安全闸门 1 通过: 新桌面安装包已就位 ($PROJ_INSTALLED_PATH)"
+echo "    [✓] 安全闸门 1 通过: 新桌面安装包已就位 ($LAUNCHER_INSTALLED_PATH)"
 
 # HARD GATE 2: Fail closed if Android reports a launch error.
-if ! PROJ_START="$("${ADB[@]}" shell am start -W -n "$PROJ_MAIN" 2>&1)"; then
-    echo "[!] Projectivy 启动失败，保留原厂桌面。"
+if ! LAUNCHER_START="$("${ADB[@]}" shell am start -W -n "$LAUNCHER_MAIN" 2>&1)"; then
+    echo "[!] $LAUNCHER_NAME 启动失败，保留原厂桌面。"
     exit 1
 fi
-if ! printf '%s\n' "$PROJ_START" | grep -q 'Status: ok'; then
-    echo "[!] 未确认 Projectivy 启动成功，保留原厂桌面。"
+if ! printf '%s\n' "$LAUNCHER_START" | grep -q 'Status: ok'; then
+    echo "[!] 未确认 $LAUNCHER_NAME 启动成功，保留原厂桌面。"
     exit 1
 fi
-echo "    [✓] 安全闸门 2 通过: Android 已确认 Projectivy 启动成功"
+echo "    [✓] 安全闸门 2 通过: Android 已确认 $LAUNCHER_NAME 启动成功"
 
-# Set Projectivy as the legal Android CATEGORY_HOME handler, then freeze stock launcher
-if ! HOME_RESULT="$("${ADB[@]}" shell cmd package set-home-activity "$PROJ_MAIN" 2>&1)"; then
+# Set launcher as the legal Android CATEGORY_HOME handler, then freeze stock launcher
+if ! HOME_RESULT="$("${ADB[@]}" shell cmd package set-home-activity "$LAUNCHER_MAIN" 2>&1)"; then
     echo "[!] 默认桌面设置失败，保留原厂桌面。"
     exit 1
 fi
@@ -371,7 +370,7 @@ if ! printf '%s\n' "$HOME_RESULT" | grep -q 'Success'; then
     exit 1
 fi
 "${ADB[@]}" shell pm disable-user --user 0 com.mitv.tvhome >/dev/null
-echo "    [✓] 安全闸门 3 完成: 已将 Projectivy 设为系统默认 Home 容器并冻结小米原生桌面"
+echo "    [✓] 安全闸门 3 完成: 已将 $LAUNCHER_NAME 设为系统默认 Home 容器并冻结小米原生桌面"
 
 if [ "$MODE" == "--pure-tv" ]; then
     echo "    [*] 正在激活【长辈纯看电视模式】：立即拉起全屏电视直播 ($MYTV_MAIN)..."

@@ -13,17 +13,19 @@ description: 局域网红米/小米电视深度优化、Apple tvOS 极简美学�
 
 1. **安全第一与防变砖机制**：
    - 在停用原厂桌面 (`com.mitv.tvhome`) 之前，**必须先通过 `am start` 拉起目标第三方桌面并检查运行栈**，确认正常显示后才可执行 `cmd package set-home-activity`。
-   - 严禁禁用小爱同学语音核心 (`com.xiaomi.voicecontrol`)、蓝牙驱动、红外遥控接收、WiFi 核心及信号源管理。
+   - 严禁禁用蓝牙驱动、红外遥控接收、WiFi 核心、无线投屏 (`com.xiaomi.mitv.smartshare`) 及系统设置 (`com.xiaomi.mitv.settings`)。
+   - 若电视观看高码率影视时出现远场麦克风拾音抢占 CPU（`com.xiaomi.wakeupservice` 占用 50%~76% CPU），经用户确认后可停用 `com.xiaomi.wakeupservice` 与 `com.xiaomi.voicecontrol`。
    - 调试与操作前，必须将当前包列表与系统属性备份到本地 `backup/` 目录。
 
 2. **桌面选型与系统接管**：
-   - 默认桌面采用 **Aerial TV** (`app.orchard.tv`)，具备原生 Apple TV 毛玻璃质感、悬浮对焦动画及 114 个 4K 航拍屏保。
-   - 授予 `WRITE_SECURE_SETTINGS` 与 `SYSTEM_ALERT_WINDOW` 权限，并加入电池优化防杀白名单 (`dumpsys deviceidle whitelist +app.orchard.tv`)。
-   - 执行 AOT 速度编译：`cmd package compile -m speed -f app.orchard.tv` 消除低配芯片渲染卡顿。
+   - 默认桌面采用 **Aerial TV** (`app.orchard.tv` v2.21+)，具备原生 Apple TV 毛玻璃质感、悬浮对焦动画与 4K 航拍屏保。
+   - 授予 `WRITE_SECURE_SETTINGS` 与 `SYSTEM_ALERT_WINDOW` 权限，同时注册 `HomeGuardService` 无障碍守护与 `RevivalListener` 通知监听复活服务，并加入电池优化防杀白名单 (`dumpsys deviceidle whitelist +app.orchard.tv`)。
+   - 建议开启 **「锁定主屏幕」**，防止家人长按确定键或菜单键误隐藏 Dock 常用图标。
+   - 每次升级核心应用后必须重跑 AOT 机器码预编译：`cmd package compile -m speed -f <pkg>`，消除低配芯片 JIT 掉帧。
 
-3. **直播播放器（MyTV）调优**：
+3. **老人无障碍直播（MyTV）调优标准**：
+   - **消除“分类隔离导致上下无法换台”痛点**：将 M3U 直播源合并为**单一扁平分组** (`group-title="全部频道"`) 并赋予连续台号 (`tvg-chno="1"`..`"N"`)，按 `央视 → 本地新闻/省台 → 热门卫视` 顺序排列；同时通过 MyTV 本地管理面板 (`api/configs`) 开启 `uiClassicShowAllChannels=true`、`uiClassicShowChannelNo=true`、`iptvChannelChangeCrossGroup=true`，关闭 `uiClassicShowSourceList=false`、`uiShowChannelPreview=false`、`iptvChannelFavoriteEnable=false`、`iptvChannelHistoryEnable=false` 及 `iptvHybridMode="DISABLE"`（杜绝触发慢速 WebView 网页源超时），并将长按上下键同样设为换台防误触。
    - 解决 5 秒循环播放问题：在配置中将 `videoPlayerSkipMultipleFramesOnSameVSync` 设置为 `false`。
-   - 频道源维护：通过本地推送或局域网 HTTP 服务向 `/sdcard/Download/` 提供 112+ 央视/卫视/地方高清直播源。
 
 4. **代理网络分流原则（FlClash）**：
    - **严格使用白名单模式（应用访问控制）**：仅勾选 SmartTube 走 TUN 虚拟网卡，其他应用（Jellyfin、MyTV、BBLL、LocalSend、爆米花）全部排除在代理之外。
