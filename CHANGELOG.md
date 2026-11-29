@@ -1,5 +1,22 @@
 # 更新记录
 
+## 2026-11-29 · 全量组件升级、老人无障碍单一列表直播改造、第二轮深度瘦身与脚本重构
+
+- **老人无障碍直播体验彻底重构（消除分类换台壁垒）**：
+  - 将本地直播源（`suzhou_mobile.m3u` / `.txt`）逐条实测剔除失效 404 链接、广播及购物台，重构为 **单一扁平化分组（`全部频道`，99 个实测秒开高清台）** 并赋予连续台号（`1~18` 央视全套 → `19~28` 苏州与江苏本地台 → `29~99` 全国主流卫视）。
+  - 配合 MyTV 极简模式配置：开启「显示全部频道」「台号显示」「跨分组循环换台」，关闭多级左侧源栏、缩略图双解码预览及 `iptvHybridMode` 慢速 WebView 回退，并将长按上下键同样绑定为换台，彻底根治长辈被困在单一分类或误触进入技术设置页的问题。
+- **核心应用全量升级与代际演进**：
+  - **Aerial TV** 升级至 **v2.21**（引入 `MiTV-MFTP0` 待机唤醒修复、后台更新不抢焦点、开启「锁定主屏幕」防止家人长按误隐藏图标，并绑定 `HomeGuardService` + `RevivalListener` 双重保活）。
+  - **Jellyfin TV** 升级至 **v0.20.1**（重构设置界面、海报异步加载移出主线程、修复首选字幕与杜比/DTS 本地解码预检）。
+  - **SmartTube** 升级至 **32.80s**、**FlClash** 升级至 **v0.9.5**、**Immich TV** 升级至 **v7.0.0**。
+  - 新增/引入新一代开源生态：**Nova Video Player v6.6.6**（4K 原盘硬件硬解 + 蓝光 PGS/VobSub 图形字幕缩放）、**FongMi（蜂蜜影视 v5.9.0）**（Media3 新内核替代易闪退的老版 TVBox OSC）、**newBV v1.2.2**（支持 SponsorBlock 空降助手跳过恰饭广告与 B 站直播弹幕）。
+- **第二轮精准内存瘦身、防云控与 AOT 编译**：
+  - 安全停用小米云控（`com.mitv.cloudcontrol`，根治 `0.5x` 动画被云端重置）、PatchWall 负一屏推荐（`com.xiaomi.mitv.smartpanel`）、时尚画报及系统相册推送（`com.xiaomi.tv.gallery` / `com.mitv.gallery`）等残留后台，保留无线投屏、蓝牙与系统设置。
+  - 全部核心影音应用升级后统一执行 `cmd package compile -m speed -f` 全量本地机器码预编译，消除低配四核芯片 JIT 掉帧。
+- **开源仓库工程化对齐与隐私脱敏**：
+  - 重构 `deploy.sh` 与 `skills/chiguo-tv/SKILL.md`，默认桌面安全闸门与保活逻辑全面对齐至 **Aerial TV (`app.orchard.tv`)**；通过 `tests/smoke.sh` 自动化检验。
+  - 全库完成隐私脱敏审计并扩展 `.gitignore`，确保不包含任何个人内网 IP、私有域名、Wi-Fi 名称或密钥凭证。
+
 ## 2026-10-24 (下午) · 桌面重构升级 Aerial TV、深度净化去广告、网络分流突破与性能调优
 
 - **桌面迁移至 Aerial TV**：升级至 Apple TV tvOS 风格的开源 Aerial TV（v1.41，`app.orchard.tv`）。支持毛玻璃 Dock 栏、Top Shelf 顶部预览与控制中心，内置 114 个 Apple TV 4K 航拍屏保，替代并卸载了原本冗余的独立 AerialViews 屏保。
