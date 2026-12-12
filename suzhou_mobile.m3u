@@ -1,4 +1,4 @@
-#EXTM3U name="长辈极简全频道直通版" x-tvg-url="https://live.fanmingming.cn/e.xml"
+#EXTM3U name="长辈极简全频道直通版" x-tvg-url="https://epg.112114.xyz/pp.xml"
 #EXTINF:-1 tvg-chno="1" tvg-name="CCTV-1 综合" group-title="全部频道",CCTV-1 综合
 http://ott.mobaibox.com/PLTV/3/224/3221227375/index.m3u8
 #EXTINF:-1 tvg-chno="1" tvg-name="CCTV-1 综合" group-title="全部频道",CCTV-1 综合

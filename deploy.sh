@@ -320,7 +320,7 @@ else
 fi
 
 MYTV_PKG="com.github.mytv.android"
-MYTV_MAIN="$MYTV_PKG/top.yogiczy.mytv.tv.MainActivity"
+MYTV_MAIN="$MYTV_PKG/.MainActivity"
 CLASH_PKG="com.follow.clash"
 
 # Grant core apps background survival + anti-hibernation privileges & AOT speed compilation
