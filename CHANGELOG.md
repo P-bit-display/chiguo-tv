@@ -1,5 +1,19 @@
 # 更新记录
 
+## 2026-12-12 (二) · 红蓝军对抗审计、老人零弹窗全链路加固与 390MB 内存释放
+
+- **老人零弹窗全链路加固（防升级弹窗与误触安装）**：
+  - 固化并补全 `deploy.sh` 系统弹窗/静默更新停用名单：新增 `com.mitv.codec.update`、`com.xiaomi.tvqs`、`com.xiaomi.mitv.tvpush.tvpushservice`、`com.xiaomi.mitv.appstore`、`com.xiaomi.mitv.tvmanager`、`com.mitv.alarmcenter`、`com.xiaomi.mitv.calendar`、`com.mitv.screensaver`、`com.xiaomi.mibox.lockscreen`。
+  - 全生态影音应用统一剥夺 `POST_NOTIFICATION`、`SYSTEM_ALERT_WINDOW` 与 `REQUEST_INSTALL_PACKAGES` 权限（彻底阻断老人误点升级弹出安装器死循环；维护者通过 `adb install -r` 静默升级不受影响）。
+  - **SmartTube** 应用内关闭「通知更新（禁用）」防止启动弹出 Modal 更新框。
+- **架构级内存瘦身（释放 ~390MB RAM）与 VPN 弹窗根除**：
+  - 实测电视端 FlClash 常驻占用近 `292MB` RAM 且冷重启易弹系统 VPN 授权确认框；现推荐（并实测验证）通过 **SmartTube 内置 HTTP 代理直连局域网 NAS/旁路由代理**，彻底停用电视端 FlClash，同时优化 `tools/clash_template_androidtv.yaml`（`log-level: error`、`geodata-loader: memconservative`、`interval: 1800`）。
+- **超大相册稳定性与 MStar CMA 防黑屏治理**：
+  - 实测 **Immich TV `v8.0.0`** 全新 Bento 首页在 20 万+ 照片库下会因并发解析超大 JSON 触发低配电视 ANR，超大照片库推荐锁定 **`Immich TV v7.0.0`**（实测 5 秒内秒开且无内置自动更新弹窗）。
+  - 针对 MStar `m7642` Android 9 连续运行 ~10 天易出现 `media.codec` CMA 内存池死锁黑屏问题，收敛非核心影音 App 后台驻留（`RUN_IN_BACKGROUND=ignore`、`max_cached_processes=4`），并建议配合智能插座每周定时冷重启兜底。
+- **EPG 国内高速压缩源升级**：
+  - 将直播源 EPG 升级为国内免代理直连 `0.5s` 的 `.xml.gz` 压缩源，避免未压缩大 XML 触发低内存解析超时或 DNS 污染。
+
 ## 2026-12-12 · 核心生态全面焕新（MyTV 3.0 正式版 / Immich TV 8.0 / Aerial TV v2.28）与直连 EPG 修复
 
 - **全套核心应用升级至 2026 年 12 月最新稳定版**：

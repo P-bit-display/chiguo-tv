@@ -197,6 +197,15 @@ DEBLOAT_LIST=(
     "com.xiaomi.mitv.upgrade"
     "com.android.updater"
     "com.xiaomi.mitv.ota"
+    "com.mitv.codec.update"
+    "com.xiaomi.tvqs"
+    "com.xiaomi.mitv.tvpush.tvpushservice"
+    "com.xiaomi.mitv.appstore"
+    "com.xiaomi.mitv.tvmanager"
+    "com.mitv.alarmcenter"
+    "com.xiaomi.mitv.calendar"
+    "com.mitv.screensaver"
+    "com.xiaomi.mibox.lockscreen"
 )
 
 for pkg in "${DEBLOAT_LIST[@]}"; do
@@ -331,9 +340,9 @@ MYTV_MAIN="$MYTV_PKG/.MainActivity"
 CLASH_PKG="com.follow.clash"
 
 # Grant core apps background survival + anti-hibernation privileges & AOT speed compilation
-for core_pkg in "$LAUNCHER_PKG" "$MYTV_PKG" "$CLASH_PKG" "org.jellyfin.androidtv"; do
+# Note: FlClash is intentionally NOT force-whitelisted (saves ~290MB RAM; prefer SmartTube Built-in LAN Proxy)
+for core_pkg in "$LAUNCHER_PKG" "$MYTV_PKG" "org.jellyfin.androidtv"; do
     if "${ADB[@]}" shell pm path "$core_pkg" >/dev/null 2>&1; then
-        "${ADB[@]}" shell appops set "$core_pkg" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 || true
         "${ADB[@]}" shell appops set "$core_pkg" RUN_IN_BACKGROUND allow >/dev/null 2>&1 || true
         "${ADB[@]}" shell appops set "$core_pkg" RUN_ANY_IN_BACKGROUND allow >/dev/null 2>&1 || true
         "${ADB[@]}" shell appops set "$core_pkg" AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore >/dev/null 2>&1 || true
@@ -341,7 +350,28 @@ for core_pkg in "$LAUNCHER_PKG" "$MYTV_PKG" "$CLASH_PKG" "org.jellyfin.androidtv
         "${ADB[@]}" shell cmd package compile -m speed -f "$core_pkg" >/dev/null 2>&1 || true
     fi
 done
+"${ADB[@]}" shell appops set "$LAUNCHER_PKG" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1 || true
 "${ADB[@]}" shell pm grant "$LAUNCHER_PKG" android.permission.WRITE_SECURE_SETTINGS >/dev/null 2>&1 || true
+
+# Elderly Zero-Popup Shield + MStar CMA / RAM background convergence
+"${ADB[@]}" shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+"${ADB[@]}" shell settings put secure anr_show_background 0 >/dev/null 2>&1 || true
+"${ADB[@]}" shell settings put global heads_up_notifications_enabled 0 >/dev/null 2>&1 || true
+"${ADB[@]}" shell settings put global auto_update_system 0 >/dev/null 2>&1 || true
+"${ADB[@]}" shell settings put global activity_manager_constants max_cached_processes=4 >/dev/null 2>&1 || true
+for media_pkg in "$MYTV_PKG" "org.jellyfin.androidtv" "nl.giejay.android.tv.immich" "com.V2.blb5" "dev.frost819.newbv" "org.smarttube.stable" "com.fongmi.android.tv" "org.courville.nova" "com.netease.filmlytv"; do
+    if "${ADB[@]}" shell pm path "$media_pkg" >/dev/null 2>&1; then
+        "${ADB[@]}" shell appops set "$media_pkg" POST_NOTIFICATION ignore >/dev/null 2>&1 || true
+        "${ADB[@]}" shell appops set "$media_pkg" SYSTEM_ALERT_WINDOW ignore >/dev/null 2>&1 || true
+        "${ADB[@]}" shell appops set "$media_pkg" REQUEST_INSTALL_PACKAGES deny >/dev/null 2>&1 || true
+    fi
+done
+for bg_pkg in "nl.giejay.android.tv.immich" "com.V2.blb5" "dev.frost819.newbv" "org.smarttube.stable" "com.fongmi.android.tv" "org.courville.nova" "com.netease.filmlytv"; do
+    if "${ADB[@]}" shell pm path "$bg_pkg" >/dev/null 2>&1; then
+        "${ADB[@]}" shell appops set "$bg_pkg" RUN_IN_BACKGROUND ignore >/dev/null 2>&1 || true
+        "${ADB[@]}" shell appops set "$bg_pkg" RUN_ANY_IN_BACKGROUND ignore >/dev/null 2>&1 || true
+    fi
+done
 
 # 6. Hard Safety Gate & Default Launcher Switchover
 echo ""
@@ -388,18 +418,17 @@ fi
 AFTER_FREE_MB="$(get_free_data_mb)"
 ALL_INSTALLED="$("${ADB[@]}" shell pm list packages 2>/dev/null | tr -d '\r' || true)"
 EXPECTED_PKGS=(
-    "com.spocky.projengmenu:Projectivy极简桌面"
-    "com.github.mytv.android:My-TV电视直播"
-    "com.V2.blb5:BBLL修复版（旧包另行核对）"
-    "org.jellyfin.androidtv:Jellyfin家庭影院"
-    "com.neilturner.aerialviews:AerialViews航拍屏保"
-    "org.smarttube.stable:SmartTube无广告YouTube"
-    "com.aurora.store:Aurora开源商店"
-    "com.github.tvbox.osc.jun:TVBox聚合播放器"
-    "org.localsend.localsend_app:LocalSend局域网闪传"
-    "com.netease.cloudmusic.tv:网易云音乐TV黑胶版"
-    "com.follow.clash:FlClash分流客户端"
-    "com.stremio.one:Stremio全球流媒体"
+    "app.orchard.tv:Aerial TV 极简桌面"
+    "com.github.mytv.android:My-TV 3.0 电视直播"
+    "com.V2.blb5:BBLL B站修复版"
+    "dev.frost819.newbv:newBV B站开源客户端"
+    "org.jellyfin.androidtv:Jellyfin 家庭影院"
+    "nl.giejay.android.tv.immich:Immich TV 私有云相册"
+    "org.courville.nova:Nova Video Player 蓝光原盘"
+    "com.fongmi.android.tv:FongMi 蜂蜜影视"
+    "org.smarttube.stable:SmartTube 无广告 YouTube"
+    "org.localsend.localsend_app:LocalSend 局域网闪传"
+    "com.stremio.one:Stremio 全球流媒体"
 )
 
 INSTALLED_COUNT=0

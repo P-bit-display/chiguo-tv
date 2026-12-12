@@ -3,13 +3,15 @@
 # 1. 局域网全放行（保证内网 NAS、Jellyfin、Immich、LocalSend 极速直连）
 # 2. 国内音视频/直播流直连（保证 IPTV、B站等不走代理且零延迟）
 # 3. 配合 FlClash「应用访问控制 - 白名单模式」使用，避免 TUN 网卡黑洞阻断全局 IPv6
+# 4. 内存优化提示：若局域网内已有常开 NAS/软路由代理，更推荐在 SmartTube 内置代理直连局域网 HTTP 代理并停用电视端 FlClash，可立省 ~290MB RAM 且避免重启 VPN 授权弹窗。
 
 port: 7890
 socks-port: 7891
 mixed-port: 7892
 allow-lan: true
 mode: rule
-log-level: info
+log-level: error
+geodata-loader: memconservative
 ipv6: false
 external-controller: 127.0.0.1:9090
 
@@ -63,7 +65,7 @@ proxy-groups:
   - name: "♻️ 自动优选"
     type: url-test
     url: http://www.gstatic.com/generate_204
-    interval: 300
+    interval: 1800
     tolerance: 50
     proxies:
       - "示例节点_VLESS-Reality"
