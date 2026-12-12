@@ -34,10 +34,14 @@ description: 局域网红米/小米电视深度优化、Apple tvOS 极简美学�
 5. **私有云相册（Immich TV）直连准则**：
    - 电视端拉取大量缩略图会触发公网 CDN/Cloudflare 防刷 403 拦截，必须强制配置局域网直连 IP (`http://192.168.x.x:2283`)。
 
-6. **电视硬件功耗与屏幕保护**：
+6. **电视硬件功耗、屏幕保护与老人零弹窗静音加固**：
    - 防止看片中途自动休眠关机：设置 `stay_on_while_plugged_in=3`、`screen_off_timeout=2147483647`、`hdmi_control_auto_shutdown=0`。
    - 全局动画提速：将 `window_animation_scale`、`transition_animation_scale`、`animator_duration_scale` 统一设置为 `0.5`。
-   - 全局更新静音：设置 `auto_update_system=0`，并将应用通知权限设为 `ignore`。
+   - **老人零弹窗静音加固（杜绝报错框/更新框/管家提示惊吓）**：
+     - 系统层写入 `hide_error_dialogs=1`、`anr_show_background=0`、`heads_up_notifications_enabled=0`、`auto_update_system=0`；
+     - 停用易弹窗的小米自带工具：`com.xiaomi.mitv.tvmanager`（电视管家）、`com.mitv.alarmcenter`、`com.xiaomi.mitv.calendar`；
+     - 静音所有非桌面影音应用的 `POST_NOTIFICATION` 与 `SYSTEM_ALERT_WINDOW`（严格保留 `app.orchard.tv` 守护悬浮权限）；
+     - MyTV 3.0 关闭 `updateForceRemind`，并将 `keyDownEventLongSelect` 设为 `NoAction`（防老人按确定键过重误弹快捷菜单）。
 
 7. **物理安全关门**：
    - 部署全部完成后，向用户确认是否需要关闭电视 ADB 调试端口，防止局域网长期暴露 5555 端口。

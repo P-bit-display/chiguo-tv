@@ -302,10 +302,17 @@ echo "[*] 步骤 4/5: 调优系统渲染动效、I/O减负、桌面守护与 AOT
 "${ADB[@]}" shell settings put global transition_animation_scale 0.5 >/dev/null 2>&1 || true
 "${ADB[@]}" shell settings put global animator_duration_scale 0.5 >/dev/null 2>&1 || true
 
-# Reduce background I/O & wireless scan jitter for smoother 4K HEVC playback
+# Reduce background I/O, wireless scan jitter & suppress all scary popups for elderly users
 "${ADB[@]}" shell settings put global wifi_scan_always_enabled 0 >/dev/null 2>&1 || true
 "${ADB[@]}" shell settings put global ble_scan_always_enabled 0 >/dev/null 2>&1 || true
-echo "    [✓] 系统全局动效倍率已调优为 0.5x，已关闭后台无线定位扫描干扰"
+"${ADB[@]}" shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+"${ADB[@]}" shell settings put secure anr_show_background 0 >/dev/null 2>&1 || true
+"${ADB[@]}" shell settings put global heads_up_notifications_enabled 0 >/dev/null 2>&1 || true
+"${ADB[@]}" shell settings put global auto_update_system 0 >/dev/null 2>&1 || true
+for popup_pkg in com.xiaomi.mitv.tvmanager com.mitv.alarmcenter com.xiaomi.mitv.calendar; do
+    "${ADB[@]}" shell pm disable-user --user 0 "$popup_pkg" >/dev/null 2>&1 || true
+done
+echo "    [✓] 已调优 0.5x 动效、关闭无线定位扫描，并开启老人零弹窗静音加固"
 
 # Auto-detect active Apple tvOS launcher: prefer Aerial TV (app.orchard.tv), fallback to Projectivy
 if "${ADB[@]}" shell pm path app.orchard.tv >/dev/null 2>&1; then
